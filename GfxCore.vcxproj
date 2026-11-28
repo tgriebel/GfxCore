@@ -245,6 +245,7 @@
     <ClInclude Include="GfxCore\acceleration\aabb.h" />
     <ClInclude Include="GfxCore\acceleration\kdTree.h" />
     <ClInclude Include="GfxCore\acceleration\octree.h" />
+    <ClInclude Include="GfxCore\acceleration\spatialGrid.h" />
     <ClInclude Include="GfxCore\core\common.h" />
     <ClInclude Include="GfxCore\core\rasterLib.h" />
     <ClInclude Include="GfxCore\core\util.h" />
