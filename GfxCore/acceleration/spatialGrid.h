@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cassert>
 #include <cfloat>
 #include <vector>
 #include "../core/common.h"
@@ -20,7 +19,12 @@ template<typename T>
 class SpatialGrid
 {
 public:
-	void Build( const std::vector<vec2f>& points, const std::vector<T>& items, const float cellSize, const int32_t cellsX, const int32_t cellsY, const vec2f& gridOrigin );
+	// 'getEntry(i, outPoint, outItem)' fetches entry i directly from whatever
+	// container the caller already has (eg. a fixed pool) -- no pre-built points/items
+	// vectors required on the caller's side, and the data is never touched except to
+	// read it once per entry here.
+	template< typename Fn >
+	void Build( const int32_t count, const float cellSize, const int32_t cellsX, const int32_t cellsY, const vec2f& gridOrigin, const Fn& getEntry );
 
 	void Clear();
 
@@ -65,25 +69,27 @@ private:
 
 
 template<typename T>
-void SpatialGrid<T>::Build( const std::vector<vec2f>& points, const std::vector<T>& items, const float cellSize, const int32_t cellsX, const int32_t cellsY, const vec2f& gridOrigin )
+template< typename Fn >
+void SpatialGrid<T>::Build( const int32_t count, const float cellSize, const int32_t cellsX, const int32_t cellsY, const vec2f& gridOrigin, const Fn& getEntry )
 {
-	assert( points.size() == items.size() );
-
 	this->cellSize = cellSize;
 	this->cellsX = cellsX;
 	this->cellsY = cellsY;
 	this->gridOrigin = gridOrigin;
 
-	const int32_t count = static_cast<int32_t>( points.size() );
 	const int32_t cellCount = cellsX * cellsY;
 
-	// Pass 1: count how many points land in each cell.
+	// Pass 1: fetch each entry via the callback (one call per entry -- the caller
+	// never has to pre-build a points/items vector of its own) and bucket it by cell.
+	std::vector<entry_t> entries( count );
+	std::vector<int32_t> entryCellIx( count );
 	std::vector<int32_t> cellCounts( cellCount, 0 );
-	std::vector<int32_t> pointCellIx( count );
 	for ( int32_t i = 0; i < count; ++i )
 	{
-		const int32_t cellIx = CellIndex( points[ i ] );
-		pointCellIx[ i ] = cellIx;
+		getEntry( i, entries[ i ].point, entries[ i ].item );
+
+		const int32_t cellIx = CellIndex( entries[ i ].point );
+		entryCellIx[ i ] = cellIx;
 		++cellCounts[ cellIx ];
 	}
 
@@ -99,8 +105,8 @@ void SpatialGrid<T>::Build( const std::vector<vec2f>& points, const std::vector<
 	bucket.resize( count );
 	for ( int32_t i = 0; i < count; ++i )
 	{
-		const int32_t cellIx = pointCellIx[ i ];
-		bucket[ writeCursor[ cellIx ]++ ] = entry_t{ points[ i ], items[ i ] };
+		const int32_t cellIx = entryCellIx[ i ];
+		bucket[ writeCursor[ cellIx ]++ ] = entries[ i ];
 	}
 }
 
