@@ -167,6 +167,29 @@ inline mat4x4f ComputeScale( const vec3f& scale )
 }
 
 
+[[nodiscard]]
+inline mat4x4f ComputeBillboardOrientation( const vec3f& cameraPos, const vec3f& entityPos )
+{
+	const vec3f worldUp = vec3f( 0.0f, 0.0f, 1.0f );
+
+	vec3f toCamera = cameraPos - entityPos;
+	const float toCameraLen = toCamera.Length();
+	toCamera = ( toCameraLen > 0.0001f ) ? ( toCamera * ( 1.0f / toCameraLen ) ) : vec3f( 0.0f, 0.0f, 1.0f );
+
+	vec3f right = Cross( worldUp, toCamera );
+	const float rightLen = right.Length();
+	right = ( rightLen > 0.0001f ) ? ( right * ( 1.0f / rightLen ) ) : vec3f( 1.0f, 0.0f, 0.0f );
+
+	const vec3f up = Cross( toCamera, right );
+
+	return CreateMatrix4x4(
+		vec4f( right, 0.0f ),
+		vec4f( up, 0.0f ),
+		vec4f( toCamera, 0.0f ),
+		vec4f( 0.0f, 0.0f, 0.0f, 1.0f ) );
+}
+
+
 static inline void BitmapToImage( const Bitmap& bitmap, ImageBuffer<Color>& image )
 {
 	image.Clear( Color::Black );
