@@ -243,11 +243,6 @@
     <ClInclude Include="external\MikkTSpace\mikktspace.h" />
     <ClInclude Include="external\stb_image.h" />
     <ClInclude Include="external\tiny_obj_loader.h" />
-    <ClInclude Include="GfxCore\acceleration\aabb.h" />
-    <ClInclude Include="GfxCore\acceleration\obb.h" />
-    <ClInclude Include="GfxCore\acceleration\capsule.h" />
-    <ClInclude Include="GfxCore\acceleration\sphere.h" />
-    <ClInclude Include="GfxCore\acceleration\plane.h" />
     <ClInclude Include="GfxCore\acceleration\kdTree.h" />
     <ClInclude Include="GfxCore\acceleration\octree.h" />
     <ClInclude Include="GfxCore\acceleration\spatialGrid.h" />
@@ -270,6 +265,11 @@
     <ClInclude Include="GfxCore\primitives\geom.h" />
     <ClInclude Include="GfxCore\primitives\ray.h" />
     <ClInclude Include="GfxCore\primitives\frustum.h" />
+    <ClInclude Include="GfxCore\primitives\aabb.h" />
+    <ClInclude Include="GfxCore\primitives\obb.h" />
+    <ClInclude Include="GfxCore\primitives\capsule.h" />
+    <ClInclude Include="GfxCore\primitives\sphere.h" />
+    <ClInclude Include="GfxCore\primitives\plane.h" />
     <ClInclude Include="GfxCore\scene\resourceManager.h" />
   </ItemGroup>
   <ItemGroup>

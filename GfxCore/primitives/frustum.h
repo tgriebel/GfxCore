@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../math/vector.h"
-#include "../acceleration/plane.h"
+#include "plane.h"
 
 class AABB;
 class Sphere;

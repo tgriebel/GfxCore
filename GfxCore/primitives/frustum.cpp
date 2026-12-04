@@ -1,6 +1,6 @@
 #include "frustum.h"
-#include "../acceleration/aabb.h"
-#include "../acceleration/sphere.h"
+#include "aabb.h"
+#include "sphere.h"
 
 Plane Frustum::PlaneToCameraOrigin( const vec3f& origin, const vec3f& cornerA, const vec3f& cornerB, const vec3f& insidePoint )
 {

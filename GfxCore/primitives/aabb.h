@@ -4,7 +4,7 @@
 #include <algorithm>
 #include "../math/vector.h"
 #include "../math/matrix.h"
-#include "../primitives/ray.h"
+#include "ray.h"
 
 
 class AABB

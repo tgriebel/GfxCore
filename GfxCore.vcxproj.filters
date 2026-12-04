@@ -117,21 +117,6 @@
     <ClInclude Include="GfxCore\scene\resourceManager.h">
       <Filter>Scene</Filter>
     </ClInclude>
-    <ClInclude Include="GfxCore\acceleration\aabb.h">
-      <Filter>Acceleration</Filter>
-    </ClInclude>
-    <ClInclude Include="GfxCore\acceleration\obb.h">
-      <Filter>Acceleration</Filter>
-    </ClInclude>
-    <ClInclude Include="GfxCore\acceleration\capsule.h">
-      <Filter>Acceleration</Filter>
-    </ClInclude>
-    <ClInclude Include="GfxCore\acceleration\sphere.h">
-      <Filter>Acceleration</Filter>
-    </ClInclude>
-    <ClInclude Include="GfxCore\acceleration\plane.h">
-      <Filter>Acceleration</Filter>
-    </ClInclude>
     <ClInclude Include="GfxCore\acceleration\octree.h">
       <Filter>Acceleration</Filter>
     </ClInclude>
@@ -167,6 +152,21 @@
     </ClInclude>
     <ClInclude Include="GfxCore\math\samplerGen.h">
       <Filter>Math</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\primitives\aabb.h">
+      <Filter>Primitives</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\primitives\capsule.h">
+      <Filter>Primitives</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\primitives\obb.h">
+      <Filter>Primitives</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\primitives\plane.h">
+      <Filter>Primitives</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\primitives\sphere.h">
+      <Filter>Primitives</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
