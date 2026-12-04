@@ -117,6 +117,15 @@
     <ClInclude Include="GfxCore\acceleration\obb.h">
       <Filter>Acceleration</Filter>
     </ClInclude>
+    <ClInclude Include="GfxCore\acceleration\capsule.h">
+      <Filter>Acceleration</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\acceleration\sphere.h">
+      <Filter>Acceleration</Filter>
+    </ClInclude>
+    <ClInclude Include="GfxCore\acceleration\plane.h">
+      <Filter>Acceleration</Filter>
+    </ClInclude>
     <ClInclude Include="GfxCore\acceleration\octree.h">
       <Filter>Acceleration</Filter>
     </ClInclude>
