@@ -108,6 +108,9 @@
     <ClInclude Include="GfxCore\primitives\ray.h">
       <Filter>Primitives</Filter>
     </ClInclude>
+    <ClInclude Include="GfxCore\primitives\frustum.h">
+      <Filter>Primitives</Filter>
+    </ClInclude>
     <ClInclude Include="GfxCore\scene\resourceManager.h">
       <Filter>Scene</Filter>
     </ClInclude>
