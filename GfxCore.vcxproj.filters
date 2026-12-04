@@ -70,6 +70,9 @@
     <ClCompile Include="GfxCore\primitives\geoBuilder.cpp">
       <Filter>Primitives</Filter>
     </ClCompile>
+    <ClCompile Include="GfxCore\primitives\frustum.cpp">
+      <Filter>Primitives</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GfxCore\core\common.h">
