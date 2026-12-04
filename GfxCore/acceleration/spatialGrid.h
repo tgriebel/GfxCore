@@ -8,13 +8,14 @@
 // Claude-code generated uniform grid (spatial hash)
 // Follows the same conventions as KdTree<T> in this folder.
 
-// Generic 2D uniform grid: buckets points into fixed-size cells over a bounded
+// Generic 3D uniform grid: buckets points into fixed-size cells over a bounded
 // domain, built from scratch on Build() via counting sort -- O(n), no per-cell heap
 // allocations. Rebuild whenever the underlying points move, eg. once per-frame for
 // moving agents. Best suited to a bounded world with roughly uniform point density;
 // KdTree<T> degrades more gracefully under clustering, at O(n log n) build cost.
-// Intended for gameplay-side spatial queries (nearest neighbor, proximity/collision)
-// over a 2D plane -- see Octree<T> for 3D ray/primitive acceleration.
+// Intended for gameplay-side spatial queries (nearest neighbor, proximity/collision).
+// For a 2D-only query, pass cellsZ = 1 and a constant z in every point/query -- every
+// cell then clamps to the same z layer and the grid behaves exactly like a 2D one.
 template<typename T>
 class SpatialGrid
 {
@@ -24,7 +25,7 @@ public:
 	// vectors required on the caller's side, and the data is never touched except to
 	// read it once per entry here.
 	template< typename Fn >
-	void Build( const int32_t count, const float cellSize, const int32_t cellsX, const int32_t cellsY, const vec2f& gridOrigin, const Fn& getEntry );
+	void Build( const int32_t count, const float cellSize, const int32_t cellsX, const int32_t cellsY, const int32_t cellsZ, const vec3f& gridOrigin, const Fn& getEntry );
 
 	void Clear();
 
@@ -33,51 +34,54 @@ public:
 
 	// Maps a world position to the cell it falls in. Out-of-bounds positions are
 	// clamped to the nearest edge cell.
-	void CellCoords( const vec2f& pos, int32_t& outCx, int32_t& outCy ) const;
+	void CellCoords( const vec3f& pos, int32_t& outCx, int32_t& outCy, int32_t& outCz ) const;
 
-	// Visits every (item, point) pair in cell (cx,cy). Out-of-range coords (eg. a
-	// query ring that runs past the grid edge) are skipped rather than clamped.
+	// Visits every (item, point) pair in cell (cx,cy,cz). Out-of-range coords (eg. a
+	// query shell that runs past the grid edge) are skipped rather than clamped.
 	template< typename Fn >
-	void ForEachInCell( const int32_t cx, const int32_t cy, const Fn& fn ) const;
+	void ForEachInCell( const int32_t cx, const int32_t cy, const int32_t cz, const Fn& fn ) const;
 
 	// Finds the entry closest to 'point' for which 'isValid' returns true. Returns
 	// false if there's no such entry (eg. the grid is empty, or everything in it was
 	// rejected by the predicate).
 	template< typename Predicate >
-	bool FindNearest( const vec2f& point, const Predicate& isValid, T& outItem, float& outDistSq ) const;
+	bool FindNearest( const vec3f& point, const Predicate& isValid, T& outItem, float& outDistSq ) const;
 
 	int32_t CellsX() const		{ return cellsX; }
 	int32_t CellsY() const		{ return cellsY; }
+	int32_t CellsZ() const		{ return cellsZ; }
 	float	CellSize() const	{ return cellSize; }
 
 private:
 	struct entry_t
 	{
-		vec2f	point;
+		vec3f	point;
 		T		item;
 	};
 
-	int32_t CellIndex( const vec2f& pos ) const;
+	int32_t CellIndex( const vec3f& pos ) const;
 
 	std::vector<entry_t>	bucket;
-	std::vector<int32_t>	cellStart; // size cellsX*cellsY + 1
+	std::vector<int32_t>	cellStart; // size cellsX*cellsY*cellsZ + 1
 	float					cellSize = 1.0f;
 	int32_t					cellsX = 0;
 	int32_t					cellsY = 0;
-	vec2f					gridOrigin = vec2f( 0.0f, 0.0f );
+	int32_t					cellsZ = 0;
+	vec3f					gridOrigin = vec3f( 0.0f, 0.0f, 0.0f );
 };
 
 
 template<typename T>
 template< typename Fn >
-void SpatialGrid<T>::Build( const int32_t count, const float cellSize, const int32_t cellsX, const int32_t cellsY, const vec2f& gridOrigin, const Fn& getEntry )
+void SpatialGrid<T>::Build( const int32_t count, const float cellSize, const int32_t cellsX, const int32_t cellsY, const int32_t cellsZ, const vec3f& gridOrigin, const Fn& getEntry )
 {
 	this->cellSize = cellSize;
 	this->cellsX = cellsX;
 	this->cellsY = cellsY;
+	this->cellsZ = cellsZ;
 	this->gridOrigin = gridOrigin;
 
-	const int32_t cellCount = cellsX * cellsY;
+	const int32_t cellCount = cellsX * cellsY * cellsZ;
 
 	// Pass 1: fetch each entry via the callback (one call per entry -- the caller
 	// never has to pre-build a points/items vector of its own) and bucket it by cell.
@@ -118,6 +122,7 @@ void SpatialGrid<T>::Clear()
 	cellStart.clear();
 	cellsX = 0;
 	cellsY = 0;
+	cellsZ = 0;
 }
 
 
@@ -136,31 +141,32 @@ uint32_t SpatialGrid<T>::Size() const
 
 
 template<typename T>
-void SpatialGrid<T>::CellCoords( const vec2f& pos, int32_t& outCx, int32_t& outCy ) const
+void SpatialGrid<T>::CellCoords( const vec3f& pos, int32_t& outCx, int32_t& outCy, int32_t& outCz ) const
 {
 	outCx = Clamp( static_cast<int32_t>( ( pos.x - gridOrigin.x ) / cellSize ), 0, cellsX - 1 );
 	outCy = Clamp( static_cast<int32_t>( ( pos.y - gridOrigin.y ) / cellSize ), 0, cellsY - 1 );
+	outCz = Clamp( static_cast<int32_t>( ( pos.z - gridOrigin.z ) / cellSize ), 0, cellsZ - 1 );
 }
 
 
 template<typename T>
-int32_t SpatialGrid<T>::CellIndex( const vec2f& pos ) const
+int32_t SpatialGrid<T>::CellIndex( const vec3f& pos ) const
 {
-	int32_t cx, cy;
-	CellCoords( pos, cx, cy );
-	return ( cy * cellsX ) + cx;
+	int32_t cx, cy, cz;
+	CellCoords( pos, cx, cy, cz );
+	return ( cz * cellsY * cellsX ) + ( cy * cellsX ) + cx;
 }
 
 
 template<typename T>
 template< typename Fn >
-void SpatialGrid<T>::ForEachInCell( const int32_t cx, const int32_t cy, const Fn& fn ) const
+void SpatialGrid<T>::ForEachInCell( const int32_t cx, const int32_t cy, const int32_t cz, const Fn& fn ) const
 {
-	if ( ( cx < 0 ) || ( cx >= cellsX ) || ( cy < 0 ) || ( cy >= cellsY ) ) {
+	if ( ( cx < 0 ) || ( cx >= cellsX ) || ( cy < 0 ) || ( cy >= cellsY ) || ( cz < 0 ) || ( cz >= cellsZ ) ) {
 		return;
 	}
 
-	const int32_t cellIx = ( cy * cellsX ) + cx;
+	const int32_t cellIx = ( cz * cellsY * cellsX ) + ( cy * cellsX ) + cx;
 	for ( int32_t i = cellStart[ cellIx ]; i < cellStart[ cellIx + 1 ]; ++i ) {
 		fn( bucket[ i ].item, bucket[ i ].point );
 	}
@@ -169,10 +175,10 @@ void SpatialGrid<T>::ForEachInCell( const int32_t cx, const int32_t cy, const Fn
 
 template<typename T>
 template< typename Predicate >
-bool SpatialGrid<T>::FindNearest( const vec2f& point, const Predicate& isValid, T& outItem, float& outDistSq ) const
+bool SpatialGrid<T>::FindNearest( const vec3f& point, const Predicate& isValid, T& outItem, float& outDistSq ) const
 {
-	int32_t cx, cy;
-	CellCoords( point, cx, cy );
+	int32_t cx, cy, cz;
+	CellCoords( point, cx, cy, cz );
 
 	// Points straight into `bucket` rather than copying candidates as they're found,
 	// so T only ever needs to be copy-assignable (already implied by storing it in a
@@ -180,14 +186,14 @@ bool SpatialGrid<T>::FindNearest( const vec2f& point, const Predicate& isValid, 
 	const T* bestItem = nullptr;
 	float bestDistSq = FLT_MAX;
 
-	auto visit = [ & ]( const T& item, const vec2f& itemPos )
+	auto visit = [ & ]( const T& item, const vec3f& itemPos )
 	{
 		if ( !isValid( item ) ) {
 			return;
 		}
 
-		const vec2f diff = itemPos - point;
-		const float distSq = ( diff.x * diff.x ) + ( diff.y * diff.y );
+		const vec3f diff = itemPos - point;
+		const float distSq = ( diff.x * diff.x ) + ( diff.y * diff.y ) + ( diff.z * diff.z );
 		if ( distSq < bestDistSq )
 		{
 			bestDistSq = distSq;
@@ -195,11 +201,11 @@ bool SpatialGrid<T>::FindNearest( const vec2f& point, const Predicate& isValid, 
 		}
 	};
 
-	// Expanding-ring search: check the query's own cell first, then grow outward one
-	// cell-border ring at a time. Same pruning idea as KdTree<T>::NearestRecursive --
-	// stop once no unchecked ring could possibly hold anything closer than what's
+	// Expanding-shell search: check the query's own cell first, then grow outward one
+	// cell-border shell at a time. Same pruning idea as KdTree<T>::NearestRecursive --
+	// stop once no unchecked shell could possibly hold anything closer than what's
 	// already been found.
-	const int32_t maxRadius = Max( cellsX, cellsY );
+	const int32_t maxRadius = Max( Max( cellsX, cellsY ), cellsZ );
 	for ( int32_t r = 0; r <= maxRadius; ++r )
 	{
 		if ( ( bestItem != nullptr ) && ( r > 0 ) )
@@ -212,21 +218,37 @@ bool SpatialGrid<T>::FindNearest( const vec2f& point, const Predicate& isValid, 
 
 		if ( r == 0 )
 		{
-			ForEachInCell( cx, cy, visit );
+			ForEachInCell( cx, cy, cz, visit );
 			continue;
 		}
 
-		// Border of the (2r+1)x(2r+1) box centered on (cx,cy) -- top/bottom rows in
-		// full, then left/right columns excluding the corners already covered above.
+		// Surface of the (2r+1)^3 box centered on (cx,cy,cz), split into:
+		// - the top/bottom caps (z at the extremes) -- every cell there is already at
+		//   Chebyshev distance r from the z coordinate alone, so the full (2r+1)x(2r+1)
+		//   square is part of the shell.
 		for ( int32_t x = cx - r; x <= cx + r; ++x )
 		{
-			ForEachInCell( x, cy - r, visit );
-			ForEachInCell( x, cy + r, visit );
+			for ( int32_t y = cy - r; y <= cy + r; ++y )
+			{
+				ForEachInCell( x, y, cz - r, visit );
+				ForEachInCell( x, y, cz + r, visit );
+			}
 		}
-		for ( int32_t y = cy - r + 1; y <= cy + r - 1; ++y )
+
+		// - the middle layers, where only the outer ring of each layer is new -- anything
+		//   off that ring is strictly inside the box already covered at a smaller radius.
+		for ( int32_t z = cz - r + 1; z <= cz + r - 1; ++z )
 		{
-			ForEachInCell( cx - r, y, visit );
-			ForEachInCell( cx + r, y, visit );
+			for ( int32_t x = cx - r; x <= cx + r; ++x )
+			{
+				ForEachInCell( x, cy - r, z, visit );
+				ForEachInCell( x, cy + r, z, visit );
+			}
+			for ( int32_t y = cy - r + 1; y <= cy + r - 1; ++y )
+			{
+				ForEachInCell( cx - r, y, z, visit );
+				ForEachInCell( cx + r, y, z, visit );
+			}
 		}
 	}
 
