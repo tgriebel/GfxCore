@@ -114,6 +114,9 @@
     <ClInclude Include="GfxCore\acceleration\aabb.h">
       <Filter>Acceleration</Filter>
     </ClInclude>
+    <ClInclude Include="GfxCore\acceleration\obb.h">
+      <Filter>Acceleration</Filter>
+    </ClInclude>
     <ClInclude Include="GfxCore\acceleration\octree.h">
       <Filter>Acceleration</Filter>
     </ClInclude>
