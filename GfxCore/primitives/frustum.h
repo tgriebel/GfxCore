@@ -47,7 +47,7 @@ public:
 	{
 	}
 
-	static Frustum FromCamera( const camera_t& cam );
+	static Frustum FromCamera( const camera_t& cam, const float infiniteFarClip = 1.0f );
 
 	bool Inside( const vec3f& point ) const;
 

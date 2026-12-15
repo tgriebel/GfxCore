@@ -1,6 +1,7 @@
 #include "frustum.h"
 #include "aabb.h"
 #include "sphere.h"
+#include <cfloat>
 
 Plane Frustum::PlaneToCameraOrigin( const vec3f& origin, const vec3f& cornerA, const vec3f& cornerB, const vec3f& insidePoint )
 {
@@ -12,17 +13,20 @@ Plane Frustum::PlaneToCameraOrigin( const vec3f& origin, const vec3f& cornerA, c
 }
 
 
-Frustum Frustum::FromCamera( const camera_t& cam )
-{
+Frustum Frustum::FromCamera( const camera_t& cam, const float infiniteFarClip )
+{	
 	const vec3f& origin = cam.origin;
 	const vec3f& forward = cam.forward;
 	const vec3f& right = cam.right;
 	const vec3f& up = cam.up;
 
-	const float halfHeightFar = cam.farDist * tanf( cam.fovYRadians * 0.5f );
+	const bool isInfiniteFar = ( cam.farDist >= FLT_MAX );
+	const float farDist = isInfiniteFar ? ( cam.nearDist + infiniteFarClip ) : cam.farDist;
+
+	const float halfHeightFar = farDist * tanf( cam.fovYRadians * 0.5f );
 	const float halfWidthFar = halfHeightFar * cam.aspect;
 
-	const vec3f farCenter = origin + ( forward * cam.farDist );
+	const vec3f farCenter = origin + ( forward * farDist );
 	const vec3f farTopLeft = farCenter + ( up * halfHeightFar ) - ( right * halfWidthFar );
 	const vec3f farTopRight = farCenter + ( up * halfHeightFar ) + ( right * halfWidthFar );
 	const vec3f farBottomLeft = farCenter - ( up * halfHeightFar ) - ( right * halfWidthFar );
@@ -30,11 +34,11 @@ Frustum Frustum::FromCamera( const camera_t& cam )
 
 	Frustum frustum;
 	frustum.planes[ PLANE_NEAR ]	= Plane::FromPointNormal( origin + ( forward * cam.nearDist ), forward );
-	frustum.planes[ PLANE_FAR ]	= Plane::FromPointNormal( farCenter, -1.0f * forward );
+	frustum.planes[ PLANE_FAR ]		= isInfiniteFar ? Plane( vec3f( 0.0f, 0.0f, 0.0f ), 0.0f ) : Plane::FromPointNormal( farCenter, -1.0f * forward );
 
 	frustum.planes[ PLANE_LEFT ]	= PlaneToCameraOrigin( origin, farBottomLeft, farTopLeft, farCenter );
 	frustum.planes[ PLANE_RIGHT ]	= PlaneToCameraOrigin( origin, farTopRight, farBottomRight, farCenter );
-	frustum.planes[ PLANE_TOP ]	= PlaneToCameraOrigin( origin, farTopLeft, farTopRight, farCenter );
+	frustum.planes[ PLANE_TOP ]		= PlaneToCameraOrigin( origin, farTopLeft, farTopRight, farCenter );
 	frustum.planes[ PLANE_BOTTOM ]	= PlaneToCameraOrigin( origin, farBottomRight, farBottomLeft, farCenter );
 	return frustum;
 }
