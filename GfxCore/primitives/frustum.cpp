@@ -1,5 +1,6 @@
 #include "frustum.h"
 #include "aabb.h"
+#include "obb.h"
 #include "sphere.h"
 #include <cfloat>
 
@@ -67,6 +68,22 @@ bool Frustum::Intersects( const AABB& aabb ) const
 			( n[ 2 ] >= 0.0f ) ? aabb.max[ 2 ] : aabb.min[ 2 ] );
 
 		if ( planes[ i ].SignedDistance( positiveVertex ) < 0.0f ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+
+bool Frustum::Intersects( const OBB& obb ) const
+{
+	for ( uint32_t i = 0; i < PLANE_COUNT; ++i )
+	{
+		const vec3f& n = planes[ i ].normal;
+
+		const float r = abs( Dot( obb.axisX, n ) ) + abs( Dot( obb.axisY, n ) ) + abs( Dot( obb.axisZ, n ) );
+
+		if ( planes[ i ].SignedDistance( obb.center ) < -r ) {
 			return false;
 		}
 	}

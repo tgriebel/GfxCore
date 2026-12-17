@@ -4,6 +4,7 @@
 #include "plane.h"
 
 class AABB;
+class OBB;
 class Sphere;
 
 // Claude-generated, extrapolated from AABB/Plane (human-written)
@@ -53,6 +54,9 @@ public:
 
 	// Conservative test: AABB must be fully inside frustum to return true
 	bool Intersects( const AABB& aabb ) const;
+
+	// Conservative test: OBB must be fully inside frustum to return true
+	bool Intersects( const OBB& obb ) const;
 
 	// Conservative test: culls only if the sphere is fully on the outside of some plane
 	bool Intersects( const Sphere& sphere ) const;
