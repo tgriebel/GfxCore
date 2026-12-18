@@ -349,24 +349,6 @@ static inline vec3f RandPlanePoint( const vec3f& X, const vec3f& Y )
 }
 
 
-// Fowler�Noll�Vo Hash - fnv1a - 32bits
-// https://en.wikipedia.org/wiki/Fowler%E2%80%93Noll%E2%80%93Vo_hash_function
-[[nodiscard]]
-uint32_t Hash( const uint8_t* bytes, const uint32_t sizeBytes );
-
-
-// Polynomial Rolling hash
-[[nodiscard]]
-uint64_t Hash( const char* s, const int length );
-
-
-[[nodiscard]]
-static inline uint64_t Hash( const std::string& s )
-{
-	return Hash( s.c_str(), static_cast<int>( s.length() ) );
-}
-
-
 template<typename T>
 [[nodiscard]]
 static inline VectorP<3, T> RandomVector( T r = (T)1.0 )

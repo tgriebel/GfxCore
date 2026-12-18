@@ -2,6 +2,7 @@
 
 #include <utility>
 #include <SysCore/handle.h>
+#include <SysCore/common.h>
 #include "../math/vector.h"
 #include "../math/matrix.h"
 #include "../image/color.h"
@@ -54,7 +55,7 @@ template<> struct std::hash<vertex_t>
 {
 	size_t operator()( vertex_t const& vertex ) const
 	{
-		return Hash( reinterpret_cast<const uint8_t*>( &vertex ), sizeof( vertex_t ) );
+		return SysCore::Hash( reinterpret_cast<const uint8_t*>( &vertex ), sizeof( vertex_t ) );
 	}
 };
 
