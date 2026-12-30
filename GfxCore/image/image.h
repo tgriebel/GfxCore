@@ -42,7 +42,7 @@ inline void MipDimensions( const uint32_t level, const uint32_t baseWidth, const
 }
 
 
-// How many MIPs are needed to reach the targetWidth
+// How many MIPs are needed to reach `mipWidth`
 inline uint32_t MipCountForMipWidth( const uint32_t baseWidth, const uint32_t baseHeight, const uint32_t mipWidth )
 {
 	const uint32_t fullCount = MipCount( baseWidth, baseHeight );
