@@ -41,6 +41,15 @@ inline void MipDimensions( const uint32_t level, const uint32_t baseWidth, const
 	*levelHeight = ( *levelHeight == 0 ) ? 1 : *levelHeight;
 }
 
+
+// How many MIPs are needed to reach the targetWidth
+inline uint32_t MipCountForMipWidth( const uint32_t baseWidth, const uint32_t baseHeight, const uint32_t mipWidth )
+{
+	const uint32_t fullCount = MipCount( baseWidth, baseHeight );
+	const uint32_t floorCount = MipCount( mipWidth, mipWidth );
+	return ( fullCount > floorCount ) ? ( fullCount - floorCount + 1 ) : 1;
+}
+
 class Serializer;
 
 struct imageBufferInfo_t
