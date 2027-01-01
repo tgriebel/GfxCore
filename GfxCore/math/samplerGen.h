@@ -6,9 +6,10 @@
 #include <random>
 
 
-class SamplerGenerator
+// Returns uniform random samples (defaults within [0, 1])
+class UniformSamplerGen
 {
-protected:
+private:
 
 	// Generalized to support multiple dimensions
 	// Axis: X:0, Y:1, Z:2
@@ -21,65 +22,45 @@ protected:
 	vec3f m_max   = vec3f( 1.0f );
 	vec3f m_range = vec3f( 1.0f );
 
-public:
-
-    virtual ~SamplerGenerator() = default;
-
-    [[nodiscard]]
-    virtual float Sample() = 0;
-
-    [[nodiscard]]
-    virtual vec2f Sample2D() = 0;
-
-    [[nodiscard]]
-    virtual vec3f Sample3D() = 0;
-
-    // Same range per axis
-    virtual void AddRange( const float min, const float max )
-    {
-        AddRange( vec3f( min, min, min ), vec3f( max, max, max ) );
-    }
-
-	// Same range per axis
-	virtual void AddRange( const vec2f& min, const vec2f& max )
-	{
-		AddRange( vec3f( min, 0.0f ), vec3f( max, 0.0f) );
-	}
-
-    // Unique range per axis
-    virtual void AddRange( const vec3f& min, const vec3f& max )
-    {
-        m_min = min;
-        m_max = max;
-        m_range = ( max - min );
-    }
-};
-
-
-// Returns uniform random samples (defaults within [0, 1])
-class UniformSamplerGen : public SamplerGenerator
-{
-private:
-
 	std::mt19937 m_rng { std::random_device{}( ) };
 	std::uniform_real_distribution<float> m_dist { 0.0f, 1.0f };
 
 public:
 
+    // Same range per axis
+    void AddRange( const float min, const float max )
+    {
+        AddRange( vec3f( min, min, min ), vec3f( max, max, max ) );
+    }
+
+	// Same range per axis
+	void AddRange( const vec2f& min, const vec2f& max )
+	{
+		AddRange( vec3f( min, 0.0f ), vec3f( max, 0.0f) );
+	}
+
+    // Unique range per axis
+    void AddRange( const vec3f& min, const vec3f& max )
+    {
+        m_min = min;
+        m_max = max;
+        m_range = ( max - min );
+    }
+
     [[nodiscard]]
-    float Sample() override
+    float Sample()
     {
         return ScaleFloat( m_dist( m_rng ), 0 );
     }
 
     [[nodiscard]]
-    vec2f Sample2D() override
+    vec2f Sample2D()
     {
         return vec2f( ScaleFloat( m_dist( m_rng ), 0 ), ScaleFloat( m_dist( m_rng ), 1 ) );
     }
 
     [[nodiscard]]
-    vec3f Sample3D() override
+    vec3f Sample3D()
     {
         return vec3f( ScaleFloat( m_dist( m_rng ), 0 ), ScaleFloat( m_dist( m_rng ), 1 ), ScaleFloat( m_dist( m_rng ), 2 ) );
     }
@@ -87,35 +68,57 @@ public:
 
 
 // Samples uniformly distributed points on a circle (Sample2D) or sphere surface (Sample3D).
-class SphericalSamplerGen : public SamplerGenerator
+class SphericalSamplerGen
 {
 private:
-
-	float Sample() override { return 0.0f; }
 
 	std::mt19937 m_rng { std::random_device{}( ) };
 	std::uniform_real_distribution<float> m_dist { 0.0f, 1.0f };
 	float m_radius;
+	bool m_sampleInterior = false;
+	float m_thetaMin = 0.0f;
+	float m_thetaMax = 2.0f * PI;
+	float m_phiMin = 0.0f;
+	float m_phiMax = PI;
 
 public:
 
-    SphericalSamplerGen( const float radius = 1.0f ) : m_radius( radius ) {}
+    SphericalSamplerGen( const float radius = 1.0f, const bool sampleInterior = false ) : m_radius( radius ), m_sampleInterior( sampleInterior ) {}
 
     void SetRadius( const float radius )
     {
         m_radius = radius;
     }
 
-    [[nodiscard]]
-    vec2f Sample2D() override
+    void SetThetaRange( const float min, const float max )
     {
-        return PointOnCircle( m_dist( m_rng ), m_radius );
+        m_thetaMin = min;
+        m_thetaMax = max;
+    }
+
+    void SetPhiRange( const float min, const float max )
+    {
+        m_phiMin = min;
+        m_phiMax = max;
     }
 
     [[nodiscard]]
-    vec3f Sample3D() override
+    vec2f Sample2D()
     {
-        return PointOnSphere( m_dist( m_rng ), m_dist( m_rng ), m_radius );
+        const float radialScale = m_sampleInterior ? m_dist( m_rng ) : 1.0f;
+        const float r = m_radius * radialScale;
+        const float theta = m_thetaMin + m_dist( m_rng ) * ( m_thetaMax - m_thetaMin );
+        return vec2f( r * std::cos( theta ), r * std::sin( theta ) );
+    }
+
+    [[nodiscard]]
+    vec3f Sample3D()
+    {
+        const float radialScale = m_sampleInterior ? m_dist( m_rng ) : 1.0f;
+        const float r = m_radius * radialScale;
+        const float theta = m_thetaMin + m_dist( m_rng ) * ( m_thetaMax - m_thetaMin );
+        const float phi = m_phiMin + m_dist( m_rng ) * ( m_phiMax - m_phiMin );
+        return vec3f( r * std::sin( phi ) * std::cos( theta ), r * std::sin( phi ) * std::sin( theta ), r * std::cos( phi ) );
     }
 };
 
@@ -124,7 +127,7 @@ public:
 // https://victorpoughon.fr/non-random-uniform-disk-sampling/
 // https://www.adriancourreges.com/blog/2018/12/02/ue4-optimized-post-effects/
 // Warping: https://www.slideshare.net/slideshow/graphics-gems-from-cryengine-3-siggraph-2013/25052583#33
-class ShirleyConcentricSamplerGen : public SamplerGenerator
+class ShirleyConcentricSamplerGen
 {
 private:
 
@@ -136,11 +139,9 @@ private:
 		return std::cos( piOverN ) / std::cos( t );
 	}
 
-	float Sample() override { return 0.0f; }
-	vec3f Sample3D() override { return vec3f( 0.0f, 0.0f, 0.0f ); }
-
 	int32_t	m_sides;
 	float	m_angle;
+	int32_t	m_gridSize = 1;
 	int32_t	m_index = 0;
 
 public:
@@ -152,11 +153,12 @@ public:
 
     void SetBlades( const int sides ) { m_sides = sides; }
     void SetApertureAngle( const float angle ) { m_angle = angle; }
+    void SetGridSize( const int gridSize ) { m_gridSize = Max( gridSize, 1 ); }
 
     [[nodiscard]]
-    vec2f Sample2D() override
+    vec2f Sample2D()
     {
-        const int gridN = Max( static_cast<int>( m_range.x ), 1 );
+        const int gridN = m_gridSize;
 
         const int i = m_index % gridN;
         const int j = m_index / gridN;
@@ -200,7 +202,7 @@ public:
 
 
 // Deterministic Halton Sequence
-class HaltonSamplerGen : public SamplerGenerator
+class HaltonSamplerGen
 {
 private:
 
@@ -224,28 +226,27 @@ private:
 public:
 
     [[nodiscard]]
-    float Sample() override
+    float Sample()
     {
 		// Use prime number as base
-        return ScaleFloat( Halton( m_index++, 2 ), 0 );
+        return Halton( m_index++, 2 );
     }
 
     [[nodiscard]]
-    vec2f Sample2D() override
+    vec2f Sample2D()
     {
 		// Use first two prime numbers as base
-        const vec2f result( ScaleFloat( Halton( m_index, 2 ), 0 ), ScaleFloat( Halton( m_index, 3 ), 1 ) );
+        const vec2f result( Halton( m_index, 2 ), Halton( m_index, 3 ) );
         ++m_index;
         return result;
     }
 
     [[nodiscard]]
-    vec3f Sample3D() override
+    vec3f Sample3D()
     {
 		// Use first three prime numbers as base
-        const vec3f result( ScaleFloat( Halton( m_index, 2 ), 0 ), ScaleFloat( Halton( m_index, 3 ), 1 ), ScaleFloat( Halton( m_index, 5 ), 2 ) );
+        const vec3f result( Halton( m_index, 2 ), Halton( m_index, 3 ), Halton( m_index, 5 ) );
         ++m_index;
         return result;
     }
 };
-
